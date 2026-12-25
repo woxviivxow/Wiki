@@ -735,7 +735,7 @@ efibootmgr：操作UEFI启动项的命令行工具
 -b 0080：-b 是 --bootnum，指定要操作的启动项编号,这里 0080 就是efibootmgr输出里的Boot0080  
 -B：--delete-bootnum，删除-b指定的那个启动项  
 整条命令的意思：删除编号为Boot0080的UEFI启动项，Boot0080是当前BootOrder里唯一指systemd-boot的条目。删掉它之后,NVRAM里就没有有效的启动项了。这时Mac 固件会回退到默认的后备路径\EFI\BOOT\BOOTX64.EFI去寻找可启动文件
-# Debian On Oracle&KVM/QEMU
+## Debian On Oracle|QEMU
 ## SSH 连接
 ```bash
 # 通用连接
@@ -829,6 +829,102 @@ sudo usermod -aG docker $USER
 ## Debian安装chromium
 ```bash
 sudo apt install chromium chromium-l10n
+```
+## Oracle Linux 9
+### Docker
+#### Install Docker
+#### Docker OpenVPN
+#### Docker Vless Reality
+放行443端口
+```bash
+sudo firewall-cmd --permanent --add-port=443/tcp
+sudo firewall-cmd --reload
+```
+生成Reality所需参数
+```bash
+# 创建工作目录
+sudo mkdir -p /etc/xray
+cd /etc/xray
+# 生成 x25519 密钥对
+docker run --rm ghcr.io/xtls/xray-core x25519
+# 生成 UUID
+docker run --rm ghcr.io/xtls/xray-core uuid
+# 生成 shortId
+openssl rand -hex 4
+```
+编辑config.json配置文件
+```bash
+sudo vim /etc/xray/config.json
+# 写入
+{
+  "log": {
+    "loglevel": "warning"
+  },
+  "inbounds": [
+    {
+      "listen": "0.0.0.0",
+      "port": 443,
+      "protocol": "vless",
+      "settings": {
+        "clients": [
+          {
+            "id": "你的_UUID",
+            "flow": "xtls-rprx-vision"
+          }
+        ],
+        "decryption": "none"
+      },
+      "streamSettings": {
+        "network": "tcp",
+        "security": "reality",
+        "realitySettings": {
+          "show": false,
+          "dest": "www.microsoft.com:443",
+          "xver": 0,
+          "serverNames": [
+            "www.microsoft.com"
+          ],
+          "privateKey": "你的_PRIVATE_KEY",
+          "shortIds": [
+            "你的_SHORT_ID"
+          ]
+        }
+      },
+      "sniffing": {
+        "enabled": true,
+        "destOverride": [
+          "http",
+          "tls"
+        ]
+      }
+    }
+  ],
+  "outbounds": [
+    {
+      "protocol": "freedom",
+      "tag": "direct"
+    }
+  ]
+}
+```
+校验配置文件
+```
+sudo docker run --rm -v /etc/xray/config.json:/etc/xray/config.json:ro ghcr.io/xtls/xray-core run -test -c /etc/xray/config.json
+```
+使用 docker run 启动容器
+```
+sudo docker run -d \
+  --name xray-reality \
+  --restart unless-stopped \
+  --user 0:0 \
+  --network host \
+  -v /etc/xray/config.json:/etc/xray/config.json:ro \
+  ghcr.io/xtls/xray-core run -c /etc/xray/config.json
+```
+查看运行状态和日志
+```
+sudo docker ps --filter name=xray-reality
+sudo docker logs -f --tail 50 xray-reality
 ```
 # Windows系统相关
 ## Hyper-V 管理 (PowerShell)
