@@ -50,8 +50,8 @@
 行内链接：[链接文本](https://example.com)
 带标题的链接：[链接文本](https://example.com "鼠标悬停显示的标题")
 ```
-# Linux-Wiki
-## ArchLinux 安装与配置
+# ArchLinux
+## 安装ARCH Linux
 连接网络
 ```bash
 iwctl device list
@@ -279,7 +279,22 @@ alsamixer
 sudo pacman -S bluedevil bluez bluez-utils
 sudo systemctl enable --now bluetooth.service
 ```
-## 补充对 exfat/fat32 支持
+MacBook启动项管理
+重装Linux系统之后，启动时MacBook转圈等待时间过长，此处方案对于使用systemd-boot引导   
+```bash
+sudo pacman -S efibootmgr
+systemd-analyze
+efibootmgr
+:查看输出里的BootOrder。如果排在前面的 BootXXXX 条目不是指向systemd-boot（通常叫 Linux Boot Manager，路径类似 \EFI\systemd\systemd-bootx64.efi），就需要把它调到第一位。
+假设systemd-boot条目是Boot0001，可以调整：
+sudo efibootmgr -o 0001,其他的编号...  
+用efibootmgr删除Boot0080
+sudo efibootmgr -b 0080 -B
+efibootmgr：操作UEFI启动项的命令行工具  
+-b 0080：-b 是 --bootnum，指定要操作的启动项编号,这里 0080 就是efibootmgr输出里的Boot0080  
+-B：--delete-bootnum，删除-b指定的那个启动项  
+整条命令的意思：删除编号为Boot0080的UEFI启动项，Boot0080是当前BootOrder里唯一指systemd-boot的条目。删掉它之后,NVRAM里就没有有效的启动项了。这时Mac 固件会回退到默认的后备路径\EFI\BOOT\BOOTX64.EFI去寻找可启动文件
+## 增加对 exfat/fat32 支持
 ```
 sudo pacman -S dosfstools
 sudo pacman -S exfatprogs
@@ -314,7 +329,6 @@ sudo pacman -S remmina
 ```
 ## paru
 ```bash
-sudo pacman -S git base-devel
 cd ~
 git clone https://aur.archlinux.org/paru.git
 cd paru
@@ -365,7 +379,7 @@ sudo pacman -S nmap
 sudo pacman -S qbittorrent
 ```
 ## samba
-```
+```bash
 sudo pacman -Syu
 sudo pacman -S samba
 sudo vim /etc/samba/smb.conf
@@ -418,15 +432,14 @@ vim /etc/fstab
 mkdir -p /virtiofsGuest
 sudo mount -t virtiofs VirtiofsHost ~/VirtiofsGuest 
 ```
-## Docker
-### Docker 安装
+## Docker 安装
 ```bash
 sudo pacman -S docker
 sudo systemctl start docker
 sudo systemctl enable docker.socket
 sudo usermod -aG docker $USER
 ```
-### Docker 基础操作
+Docker 基础操作
 彻底删除某个 Compose 项目
 ```bash
 cd docker-dir
@@ -440,7 +453,7 @@ docker volume ls
 ```bash
 rm -rf ~/docker/name-of-docker
 ```
-### Docker-OpenVPN
+## Docker-OpenVPN
 可选配置
 ```bash
 echo "net.ipv4.ip_forward=1" | sudo tee /etc/sysctl.d/net_openvpn.conf
@@ -471,9 +484,9 @@ docker cp openvpn:/etc/openvpn/clients/Oracle02.ovpn .
 scp -i /storage/emulated/0/Download/Oracle/private.key username@Public:~/Oracle.ovpn /storage/emulated/0/Download/Oracle/
 ```
 ```bash
-scp -i /home/asurada/Downloads/Oracle/private.key username@Public:~/Oracle.ovpn /home/asurada/Downloads/Oracle/
+scp -i /home/username/Downloads/Oracle/private.key username@Public:~/Oracle.ovpn /home/username/Downloads/Oracle/
 ```
-### Docker-Alist
+## Docker-Alist
 ```bash
 # 创建项目目录
 mkdir -p ~/docker/alist  
@@ -487,7 +500,7 @@ xhofe/alist:latest
 # 设置密码
 sudo docker exec -it alist ./alist admin set your-password  
 ```
-### Docker-Aria2
+## Docker-Aria2
 ```bash
 # 创建项目目录
 mkdir -p ~/docker/aria2/config
@@ -504,7 +517,7 @@ docker run -d \
 -v ~/docker/aria2/:/downloads \
 p3terx/aria2-pro
 ```
-### Docker-Code-Server(Web Coding)
+## Docker-Code-Server(Web Coding)
 ```bash
 # 创建项目目录
 mkdir -p ~/docker/code-server  
@@ -520,7 +533,7 @@ docker run -d \
 -e PASSWORD="your-password" \
 lscr.io/linuxserver/code-server:latest
 ```
-### Docker-Chromium
+## Docker-Chromium
 ```bash
 # 创建项目目录
 mkdir -p ~/docker/chromium 
@@ -536,7 +549,7 @@ docker run -d \
 --restart unless-stopped \
 lscr.io/linuxserver/chromium:latest
 ```
-### Docker-NetData (监控面板)
+## Docker-NetData (监控面板)
 ```bash
 # 创建项目目录
 mkdir -p ~/docker/netdata 
@@ -566,7 +579,7 @@ netdata/netdata:stable
 # 访问
 `http://10.8.0.1:19999`
 ```
-### Metasploit
+## Docker Metasploit
 ```bash
 # 创建项目目录
 mkdir -p ~/docker/metasploit  
@@ -585,7 +598,7 @@ docker exec -it metasploit msfconsole
 # db_connect user_msf:password@127.0.0.1:5432/data_msf
 # db_status
 ```
-### PostgreSQL
+## Docker PostgreSQL
 ```bash
 # 创建项目目录
 mkdir -p ~/docker/postgresql  
@@ -610,7 +623,7 @@ CREATE DATABASE data_asurada OWNER asurada;
 # 连接新数据库
 psql -h 127.0.0.1 -p 5432 -U user_asurada -d data_asurada  
 ```
-### PostgreSQL 备份,恢复与导入
+PostgreSQL 备份,恢复与导入
 **备份**
 ```bash
 pg_dump -U user_asurada -d data_asurada --section=pre-data --section=data -F c -Z 9 --file=~/asura_data.dump  
@@ -670,13 +683,6 @@ sudo chown -R username:username ~/TestFolder
 ```bash
 sudo udisksctl power-off -b /dev/sdx
 ```
-U盘格式化为exfat格式
-```
-sudo wipefs -a /dev/sdc
-sudo parted /dev/sdc --script -- mklabel msdos
-sudo parted /dev/sdc --script -- mkpart primary ntfs 1MiB 100%
-sudo mkfs.exfat -n "SDCard" /dev/sdc1
-```
 smartctl查看磁盘健康状态
 ```bash
 sudo pacman -S smar?tool
@@ -720,33 +726,19 @@ sudo clevis luks bind -d /dev/sda3 tpm2 '{"pcr_ids":"7"}'
 # 更新 initramfs
 sudo update-initramfs -u -k all
 ```
-## MacBook启动项管理
-重装Linux系统之后，启动时MacBook转圈等待时间过长，此处方案对于使用systemd-boot引导   
-```bash
-sudo pacman -S efibootmgr
-systemd-analyze
-efibootmgr
-:查看输出里的BootOrder。如果排在前面的 BootXXXX 条目不是指向systemd-boot（通常叫 Linux Boot Manager，路径类似 \EFI\systemd\systemd-bootx64.efi），就需要把它调到第一位。
-假设systemd-boot条目是Boot0001，可以调整：
-sudo efibootmgr -o 0001,其他的编号...  
-用efibootmgr删除Boot0080
-sudo efibootmgr -b 0080 -B
-efibootmgr：操作UEFI启动项的命令行工具  
--b 0080：-b 是 --bootnum，指定要操作的启动项编号,这里 0080 就是efibootmgr输出里的Boot0080  
--B：--delete-bootnum，删除-b指定的那个启动项  
-整条命令的意思：删除编号为Boot0080的UEFI启动项，Boot0080是当前BootOrder里唯一指systemd-boot的条目。删掉它之后,NVRAM里就没有有效的启动项了。这时Mac 固件会回退到默认的后备路径\EFI\BOOT\BOOTX64.EFI去寻找可启动文件
-## Debian On Oracle|QEMU
+# Linux云服务器
 ## SSH 连接
 ```bash
 # 通用连接
 ssh -i ~/private.key username@Public_IP
+ssh -p Port -i ~/private.key username@Public_IP
 # Android连接 (Termux)
 termux-change-repo
 termux-setup-storage
 pkg upgrade
 ssh -i "private.Key路径:~/storage/downloads/private.key" username@Public_IP
 ```
-## 安装xfce桌面与远程桌面
+## Debian安装xfce桌面与远程桌面
 安装完整的xfce桌面并默认启动后进入桌面  
 ```bash
 sudo apt install xfce4 xrdp fonts-noto-cjk
@@ -769,14 +761,14 @@ sudo vim ~/.xinitrc
 ```bash
 startx
 ```
-## 设置中文语言
+## Debian设置中文语言
 ```bash
 sudo vim /etc/locale.gen
 # 取消注释 en_US.UTF-8 和 zh_CN.UTF-8
 sudo locale-gen
 sudo update-locale LANG=zh_CN.UTF-8
 ```
-## Fcitx5
+## Debian Fcitx5
 ```bash
 sudo apt install fcitx5 fcitx5-chinese-addons fcitx5-frontend-gtk3 fcitx5-frontend-qt5 fcitx5-config-qt
 ```
@@ -830,11 +822,15 @@ sudo usermod -aG docker $USER
 ```bash
 sudo apt install chromium chromium-l10n
 ```
-## Oracle Linux 9
-### Docker
-#### Install Docker
-#### Docker OpenVPN
-#### Docker Vless Reality
+## Oracle Linux 9 安装 Docker
+Install Docker
+```
+
+```
+## Oracle Linux 9 安装 Docker OpenVPN
+```
+```
+## Oracle Linux 9 安装 Docker Vless Reality
 放行443端口
 ```bash
 sudo firewall-cmd --permanent --add-port=443/tcp
@@ -926,7 +922,7 @@ sudo docker run -d \
 sudo docker ps --filter name=xray-reality
 sudo docker logs -f --tail 50 xray-reality
 ```
-# Windows系统相关
+# Windows系统
 ## Hyper-V 管理 (PowerShell)
 ```powershell
 # 启用嵌套虚拟化
